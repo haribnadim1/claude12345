@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; color: #fff;
+    font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+
+  /* Top shelf (hero) */
+  #shelf { position: absolute; left: 0; top: 0; width: 100%; height: 62%; overflow: hidden; }
+  .bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0;
+    -webkit-transition: opacity .6s ease; transition: opacity .6s ease; }
+  .bg.on { opacity: 1; }
+  #shade { position: absolute; left: 0; bottom: 0; width: 100%; height: 70%;
+    background: -webkit-linear-gradient(top, rgba(0,0,0,0), #000);
+    background: linear-gradient(to bottom, rgba(0,0,0,0), #000); }
+  #hero { position: absolute; left: 6%; bottom: 14%; max-width: 60%; }
+  #heroTitle { font-size: 64px; font-weight: 700; letter-spacing: -1px; text-shadow: 0 2px 20px rgba(0,0,0,.4); }
+  #heroSub { font-size: 24px; margin-top: 10px; color: rgba(255,255,255,.75); }
+
+  /* Status bar */
+  #bar { position: absolute; top: 36px; right: 6%; font-size: 26px; font-weight: 500; color: rgba(255,255,255,.9); }
+  #bar span { margin-left: 24px; }
+
+  /* App row */
+  #dock { position: absolute; left: 0; top: 58%; width: 100%; height: 42%; }
+  #rowTitle { margin-left: 6%; font-size: 20px; color: rgba(255,255,255,.5); font-weight: 600; letter-spacing: 1px; }
+  #row { position: absolute; left: 6%; top: 50px; white-space: nowrap;
+    -webkit-transition: -webkit-transform .35s ease; transition: transform .35s ease; }
+  .app { display: inline-block; vertical-align: top; width: 220px; margin-right: 34px; text-align: center; }
+  .icon { position: relative; width: 220px; height: 132px; border-radius: 22px; overflow: hidden;
+    display: -webkit-box; display: -webkit-flex; display: flex;
+    -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+    -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
+    font-size: 30px; font-weight: 700; letter-spacing: -.5px;
+    box-shadow: 0 6px 14px rgba(0,0,0,.5);
+    -webkit-transition: -webkit-transform .25s ease, box-shadow .25s ease;
+    transition: transform .25s ease, box-shadow .25s ease; }
+  .icon:after { content: ""; position: absolute; left: -40%; top: -60%; width: 180%; height: 80%;
+    background: -webkit-linear-gradient(top, rgba(255,255,255,.28), rgba(255,255,255,0));
+    background: linear-gradient(to bottom, rgba(255,255,255,.28), rgba(255,255,255,0));
+    opacity: 0; -webkit-transition: opacity .25s; transition: opacity .25s; }
+  .label { margin-top: 18px; font-size: 22px; color: rgba(255,255,255,0);
+    -webkit-transition: color .25s; transition: color .25s; }
+  .app.focus .icon { -webkit-transform: scale(1.16) translateY(-6px); transform: scale(1.16) translateY(-6px);
+    box-shadow: 0 26px 40px rgba(0,0,0,.75); }
+  .app.focus .icon:after { opacity: 1; }
+  .app.focus .label { color: #fff; }
+
+  #hint { position: absolute; bottom: 26px; width: 100%; text-align: center; font-size: 16px; color: rgba(255,255,255,.6); }
+</style>
+</head>
+<body>
+  <div id="shelf"><div id="shade"></div>
+    <div id="hero"><div id="heroTitle"></div><div id="heroSub"></div></div>
+  </div>
+  <div id="bar"><span id="date"></span><span id="time"></span></div>
+  <div id="dock"><div id="rowTitle">APPS</div><div id="row"></div></div>
+  <div id="hint">◀ ▶ to move &nbsp;·&nbsp; OK to open &nbsp;·&nbsp; edit apps in apps.js</div>
+
+<script src="apps.js"></script>
+<script>
+(function () {
+  var row = document.getElementById('row'), shelf = document.getElementById('shelf');
+  var heroTitle = document.getElementById('heroTitle'), heroSub = document.getElementById('heroSub');
+  var els = [], bgs = [], idx = 0, STEP = 254;
+
+  for (var i = 0; i < APPS.length; i++) {
+    var a = APPS[i];
+    var d = document.createElement('div'); d.className = 'app';
+    d.innerHTML = '<div class="icon" style="background:' + a.icon + ';color:' + (a.ink || '#fff') + '">' + a.name + '</div><div class="label">' + a.name + '</div>';
+    (function (n) { d.onclick = function () { focus(n); open(); }; })(i);
+    row.appendChild(d); els.push(d);
+    var b = document.createElement('div'); b.className = 'bg'; b.style.background = a.hero;
+    shelf.insertBefore(b, shelf.firstChild); bgs.push(b);
+  }
+
+  try { var s = parseInt(localStorage.getItem('tvIdx'), 10); if (s >= 0 && s < APPS.length) idx = s; } catch (e) {}
+
+  function focus(n) {
+    if (n < 0 || n >= els.length) return;
+    els[idx].className = 'app'; bgs[idx].className = 'bg';
+    idx = n;
+    els[idx].className = 'app focus'; bgs[idx].className = 'bg on';
+    heroTitle.innerHTML = APPS[idx].name; heroSub.innerHTML = APPS[idx].tag || '';
+    var shift = Math.max(0, idx - 3) * STEP, t = 'translateX(' + (-shift) + 'px)';
+    row.style.webkitTransform = t; row.style.transform = t;
+    try { localStorage.setItem('tvIdx', idx); } catch (e) {}
+  }
+  function open() { window.location.href = APPS[idx].url; }
+
+  document.onkeydown = function (e) {
+    var k = e.keyCode || e.which;
+    if (k === 37) { focus(idx - 1); return false; }
+    if (k === 39) { focus(idx + 1); return false; }
+    if (k === 38) { focus(0); return false; }
+    if (k === 40) { focus(els.length - 1); return false; }
+    if (k === 13) { open(); return false; }
+  };
+
+  var D = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function tick() {
+    var n = new Date(), h = n.getHours(), m = n.getMinutes();
+    document.getElementById('time').innerHTML = (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m;
+    document.getElementById('date').innerHTML = D[n.getDay()] + ', ' + n.getDate() + ' ' + M[n.getMonth()];
+  }
+  tick(); setInterval(tick, 10000);
+  focus(idx);
+})();
+</script>
+</body>
+</html>
